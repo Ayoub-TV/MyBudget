@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MyBudget</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f7;color:#202124;font-family:Montserrat,sans-serif}
+.shell{width:min(1120px,calc(100% - 30px));margin:auto;padding:24px 0 50px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+.brand{font-size:23px;font-weight:700}
+.logout{border:1px solid #ddd;background:#fff;padding:10px 14px;border-radius:10px;cursor:pointer;font:600 13px Montserrat}
+.balance{background:#202124;color:#fff;border-radius:22px;padding:28px;margin-bottom:18px}
+.kicker{font-size:12px;text-transform:uppercase;letter-spacing:.12em;opacity:.65}
+.balance-value{font-size:clamp(38px,7vw,62px);font-weight:700;margin:10px 0 5px}
+.balance-email{font-size:12px;opacity:.6}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.card{background:#fff;border:1px solid #e4e6e9;border-radius:18px;padding:19px}
+.card small{display:block;color:#777;margin-bottom:8px}
+.card strong{font-size:23px}
+.green{color:#168a4b}.red{color:#c62828}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.action{padding:16px;border:0;border-radius:13px;color:#fff;font:700 14px Montserrat;cursor:pointer}
+.income{background:#168a4b}.expense{background:#c62828}
+h2{font-size:19px;margin:0 0 14px}
+.search{width:100%;padding:13px;border:1px solid #d9dce0;border-radius:11px;font:inherit;margin-bottom:12px}
+.transaction{display:flex;justify-content:space-between;gap:16px;padding:15px 0;border-bottom:1px solid #eceef0}
+.transaction:last-child{border-bottom:0}
+.title{font-weight:700}.meta{font-size:12px;color:#777;margin-top:5px;line-height:1.5}
+.amount{font-weight:700;white-space:nowrap}
+.empty{text-align:center;color:#777;padding:35px 10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;padding:18px;z-index:10}
+.modal.show{display:grid}
+.modal-box{width:min(470px,100%);background:#fff;border-radius:20px;padding:24px}
+.modal-box h2{margin-top:0}
+label{display:block;font-size:13px;font-weight:600;margin:14px 0 7px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d9dce0;border-radius:10px;font:inherit}
+textarea{min-height:75px;resize:vertical}
+.modal-actions{display:flex;gap:10px;margin-top:19px}
+.modal-actions button{flex:1;padding:12px;border:0;border-radius:10px;font:700 14px Montserrat;cursor:pointer}
+.cancel{background:#eceef0}.save{background:#202124;color:#fff}
+.message{min-height:18px;color:#c62828;font-size:12px;margin-top:9px}
+@media(max-width:650px){.stats,.actions{grid-template-columns:1fr}.transaction{align-items:flex-start}.amount{font-size:13px}}
+</style>
+</head>
+
+<body>
+<main class="shell">
+
+<header class="top">
+  <div class="brand">MyBudget</div>
+  <button class="logout" id="logout">Se déconnecter</button>
+</header>
+
+<section class="balance">
+  <div class="kicker">Budget actuel</div>
+  <div class="balance-value" id="balance">0,00 DH</div>
+  <div class="balance-email" id="userEmail"></div>
+</section>
+
+<section class="stats">
+  <div class="card">
+    <small>Total des entrées</small>
+    <strong class="green" id="incomeTotal">0,00 DH</strong>
+  </div>
+  <div class="card">
+    <small>Total des dépenses</small>
+    <strong class="red" id="expenseTotal">0,00 DH</strong>
+  </div>
+  <div class="card">
+    <small>Nombre de mouvements</small>
+    <strong id="countTotal">0</strong>
+  </div>
+</section>
+
+<section class="actions">
+  <button class="action income" id="addIncome">＋ Ajouter une entrée</button>
+  <button class="action expense" id="addExpense">− Ajouter une dépense</button>
+</section>
+
+<section class="card">
+  <h2>Historique</h2>
+  <input class="search" id="search" type="search" placeholder="Rechercher...">
+  <div id="transactions">
+    <div class="empty">Chargement...</div>
+  </div>
+</section>
+
+</main>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h2 id="modalTitle">Ajouter</h2>
+
+    <form id="transactionForm">
+      <label for="title">Titre</label>
+      <input id="title" required placeholder="Ex. Argent reçu de maman">
+
+      <label for="amount">Montant (DH)</label>
+      <input id="amount" type="number" min="0.01" step="0.01" required>
+
+      <label for="category">Catégorie</label>
+      <select id="category">
+        <option>Famille</option>
+        <option>Travail</option>
+        <option>Achats</option>
+        <option>Transport</option>
+        <option>École</option>
+        <option>Autre</option>
+      </select>
+
+      <label for="note">Note facultative</label>
+      <textarea id="note" placeholder="Une précision..."></textarea>
+
+      <div class="modal-actions">
+        <button type="button" class="cancel" id="cancel">Annuler</button>
+        <button type="submit" class="save" id="save">Enregistrer</button>
+      </div>
+
+      <div class="message" id="formMessage"></div>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+import { auth, db } from "./firebase-config.js";
+
+import {
+  collection,
+  addDoc,
+  onSnapshot,
+  query,
+  orderBy,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+
+import {
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+
+const $ = (id) => document.getElementById(id);
+
+let currentUser = null;
+let currentType = "income";
+let transactions = [];
+
+const money = (value) =>
+  `${Number(value || 0).toLocaleString("fr-FR", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })} DH`;
+
+const escapeHtml = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[char]));
+
+function formatDate(timestamp) {
+  if (!timestamp) return "Date en cours...";
+
+  const date = timestamp.toDate
+    ? timestamp.toDate()
+    : new Date(timestamp);
+
+  if (Number.isNaN(date.getTime())) return "Date inconnue";
+
+  return date.toLocaleString("fr-FR", {
+    dateStyle: "medium",
+    timeStyle: "short"
+  });
+}
+
+function render() {
+  const search = $("search").value.trim().toLowerCase();
+
+  const filtered = transactions.filter((item) => {
+    const text = `
+      ${item.title || ""}
+      ${item.category || ""}
+      ${item.note || ""}
+    `.toLowerCase();
+
+    return text.includes(search);
+  });
+
+  let income = 0;
+  let expense = 0;
+
+  transactions.forEach((item) => {
+    const amount = Number(item.amount || 0);
+
+    if (item.type === "income") income += amount;
+    if (item.type === "expense") expense += amount;
+  });
+
+  $("balance").textContent = money(income - expense);
+  $("incomeTotal").textContent = "+" + money(income);
+  $("expenseTotal").textContent = "-" + money(expense);
+  $("countTotal").textContent = transactions.length;
+
+  $("transactions").innerHTML = filtered.length
+    ? filtered.map((item) => `
+      <article class="transaction">
+        <div>
+          <div class="title">${escapeHtml(item.title || "Sans titre")}</div>
+          <div class="meta">
+            ${escapeHtml(item.category || "Autre")}
+            · ${formatDate(item.createdAt)}
+            ${item.note ? " · " + escapeHtml(item.note) : ""}
+          </div>
+        </div>
+
+        <div class="amount ${item.type === "income" ? "green" : "red"}">
+          ${item.type === "income" ? "+" : "-"}${money(item.amount)}
+        </div>
+      </article>
+    `).join("")
+    : `<div class="empty">Aucun mouvement pour le moment.</div>`;
+}
+
+function openModal(type) {
+  currentType = type;
+
+  $("modalTitle").textContent =
+    type === "income"
+      ? "Ajouter une entrée"
+      : "Ajouter une dépense";
+
+  $("transactionForm").reset();
+  $("formMessage").textContent = "";
+  $("modal").classList.add("show");
+  $("title").focus();
+}
+
+function closeModal() {
+  $("modal").classList.remove("show");
+}
+
+$("addIncome").addEventListener("click", () => openModal("income"));
+$("addExpense").addEventListener("click", () => openModal("expense"));
+$("cancel").addEventListener("click", closeModal);
+$("search").addEventListener("input", render);
+$("logout").addEventListener("click", () => window.MyBudgetAuth.logout());
+
+$("modal").addEventListener("click", (event) => {
+  if (event.target === $("modal")) closeModal();
+});
+
+onAuthStateChanged(auth, (user) => {
+  if (!user) return;
+
+  currentUser = user;
+  $("userEmail").textContent = user.email || "";
+
+  const transactionsRef = query(
+    collection(db, "users", user.uid, "transactions"),
+    orderBy("createdAt", "desc")
+  );
+
+  onSnapshot(
+    transactionsRef,
+    (snapshot) => {
+      transactions = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+
+      render();
+    },
+    (error) => {
+      console.error(error);
+      $("transactions").innerHTML =
+        `<div class="empty">Impossible de charger les données. Vérifie les règles Firestore.</div>`;
+    }
+  );
+});
+
+$("transactionForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!currentUser) return;
+
+  const amount = Number($("amount").value);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    $("formMessage").textContent =
+      "Le montant doit être supérieur à 0.";
+    return;
+  }
+
+  $("save").disabled = true;
+  $("save").textContent = "Enregistrement...";
+  $("formMessage").textContent = "";
+
+  try {
+    await addDoc(
+      collection(
+        db,
+        "users",
+        currentUser.uid,
+        "transactions"
+      ),
+      {
+        type: currentType,
+        title: $("title").value.trim(),
+        amount,
+        category: $("category").value,
+        note: $("note").value.trim(),
+        createdAt: serverTimestamp()
+      }
+    );
+
+    closeModal();
+
+  } catch (error) {
+    console.error(error);
+    $("formMessage").textContent =
+      "Impossible d'enregistrer la transaction.";
+  } finally {
+    $("save").disabled = false;
+    $("save").textContent = "Enregistrer";
+  }
+});
+</script>
+
+<script type="module" src="auth.js"></script>
+</body>
+</html>

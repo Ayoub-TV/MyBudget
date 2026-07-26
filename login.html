@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connexion • MyBudget</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#f4f5f7;color:#202124;font-family:Montserrat,sans-serif;display:grid;place-items:center;padding:20px}
+.box{width:min(420px,100%);background:#fff;border-radius:22px;padding:32px;box-shadow:0 18px 50px rgba(0,0,0,.09)}
+.logo{width:68px;height:68px;border-radius:18px;background:#202124;color:#fff;display:grid;place-items:center;font-size:28px;font-weight:700;margin:0 auto 18px}
+h1{text-align:center;margin:0 0 8px}
+.sub{text-align:center;color:#777;font-size:14px;margin:0 0 24px}
+label{display:block;font-size:13px;font-weight:600;margin:15px 0 7px}
+input{width:100%;padding:13px;border:1px solid #d9dce0;border-radius:11px;font:inherit;outline:none}
+input:focus{border-color:#202124}
+button{width:100%;margin-top:22px;padding:14px;border:0;border-radius:11px;background:#202124;color:#fff;font:700 15px Montserrat;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+#error{min-height:20px;margin-top:14px;text-align:center;color:#c62828;font-size:13px}
+</style>
+</head>
+<body>
+<main class="box">
+  <div class="logo">M</div>
+  <h1>MyBudget</h1>
+  <p class="sub">Connecte-toi pour accéder à ton budget.</p>
+
+  <form id="loginForm">
+    <label for="email">Adresse e-mail</label>
+    <input id="email" type="email" autocomplete="email" required>
+
+    <label for="password">Mot de passe</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+
+    <button id="loginBtn" type="submit">Se connecter</button>
+    <div id="error"></div>
+  </form>
+</main>
+
+<script type="module">
+import { auth } from "./firebase-config.js";
+import {
+  signInWithEmailAndPassword
+} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+
+const form = document.getElementById("loginForm");
+const email = document.getElementById("email");
+const password = document.getElementById("password");
+const button = document.getElementById("loginBtn");
+const error = document.getElementById("error");
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  error.textContent = "";
+  button.disabled = true;
+  button.textContent = "Connexion...";
+
+  try {
+    await signInWithEmailAndPassword(
+      auth,
+      email.value.trim(),
+      password.value
+    );
+
+    window.location.replace("index.html");
+  } catch (err) {
+    console.error(err);
+    error.textContent = "E-mail ou mot de passe incorrect.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Se connecter";
+  }
+});
+</script>
+
+<script type="module" src="auth.js"></script>
+</body>
+</html>
